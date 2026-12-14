@@ -2,7 +2,7 @@
 import type { PredictPoint } from "@/lib/api";
 type Props = { tenantName: string; data: PredictPoint[]; horizon: number; rowsAnalyzed: number | null };
 const number = (value: number) => value.toLocaleString("es-GT", { maximumFractionDigits: 2 });
-const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] || c);
+const escapeHtml = (value: string) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 export default function ExecutiveReport({ tenantName, data, horizon, rowsAnalyzed }: Props) {
   const downloadReport = () => {
     if (!data.length) return;
