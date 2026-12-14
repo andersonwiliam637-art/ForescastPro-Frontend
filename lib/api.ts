@@ -4,7 +4,21 @@ export interface TenantCreateResponse {
   tenant_id: string;
   api_key: string;
   name: string;
+  billing_status: "pending_payment" | string;
   message?: string;
+}
+
+export interface BillingStatusResponse {
+  tenant_id: string;
+  status: string;
+  active: boolean;
+  currency?: string | null;
+  amount_in_cents?: number | null;
+  last_payment_at?: string | null;
+  grace_until?: string | null;
+  current_period_end?: string | null;
+  cancel_at?: string | null;
+  cancel_at_period_end?: boolean;
 }
 
 export interface PredictPoint {
@@ -45,15 +59,28 @@ export interface PredictResponse {
   tenant?: string;
 }
 
-export async function createTenant(name: string, email?: string): Promise<TenantCreateResponse> {
+export async function createTenant(name: string, email: string): Promise<TenantCreateResponse> {
   const res = await fetch(`${API_BASE}/tenants`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name, email: email || undefined }),
+    body: JSON.stringify({ name, email }),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.detail || "Error al crear tenant");
+  }
+  return res.json();
+}
+
+
+export async function getBillingStatus(apiKey: string): Promise<BillingStatusResponse> {
+  const res = await fetch(`${API_BASE}/billing/status`, {
+    headers: { "X-API-Key": apiKey },
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "No se pudo verificar el estado del pago");
   }
   return res.json();
 }
