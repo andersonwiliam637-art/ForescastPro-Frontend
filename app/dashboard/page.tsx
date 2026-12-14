@@ -12,6 +12,7 @@ import {
 import ForecastChart from "@/components/ForecastChart";
 import Forecast3D from "@/components/Forecast3D";
 import UploadZone from "@/components/UploadZone";
+import ExecutiveReport from "@/components/ExecutiveReport";
 import { uploadCSV, trainModel, predict, getMe } from "@/lib/api";
 import type { PredictPoint, UploadResponse } from "@/lib/api";
 
@@ -134,7 +135,7 @@ export default function DashboardPage() {
   const sidebar = (
     <aside className="flex h-full w-[258px] flex-col border-r border-white/[0.07] bg-[#0b0d12] px-5 py-6">
       <div className="mb-10 flex items-center gap-3 px-1">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-500 text-white shadow-lg shadow-red-950/40"><Activity className="h-5 w-5" /></div>
+        <img src="/icons/forecastpro.svg" alt="ForecastPro" className="h-10 w-10 rounded-xl shadow-lg shadow-red-950/40" />
         <div><p className="text-[15px] font-bold tracking-wide text-white">FORECAST<span className="text-red-400">PRO</span></p><p className="text-[9px] font-semibold uppercase tracking-[0.25em] text-slate-500">Executive Intelligence</p></div>
       </div>
       <p className="mb-3 px-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-600">Workspace</p>
@@ -230,7 +231,7 @@ export default function DashboardPage() {
             </section>
 
             <section id="forecasts" className="scroll-mt-24">
-              <div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">Forecast analytics</p><h2 className="mt-1 text-lg font-semibold text-white">Proyección de demanda y ventas</h2></div>{forecast.length > 0 && <span className="text-[10px] text-slate-500">Horizonte: {days} días · {forecast.length} puntos</span>}</div>
+              <div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">Forecast analytics</p><h2 className="mt-1 text-lg font-semibold text-white">Proyección de demanda y ventas</h2></div>{forecast.length > 0 && <div className="flex flex-wrap items-center gap-3"><span className="text-[10px] text-slate-500">Horizonte: {days} días · {forecast.length} puntos</span><ExecutiveReport tenantName={tenantName} data={forecast} horizon={days} rowsAnalyzed={rowsAnalyzed} /></div>}</div>
               {forecast.length > 0 ? <div className="grid gap-5 xl:grid-cols-[1.5fr_.8fr]"><div className="rounded-2xl border border-white/[0.08] bg-[#11141b] p-4 sm:p-6"><div className="mb-3 flex items-center justify-between"><div><h3 className="text-sm font-semibold text-white">Serie proyectada</h3><p className="mt-1 text-[10px] text-slate-500">Estimación central y bandas heurísticas de variación</p></div><TrendingUp className="h-4 w-4 text-red-400" /></div><ForecastChart data={forecast} /></div><div className="rounded-2xl border border-white/[0.08] bg-[#11141b] p-4 sm:p-5"><div className="mb-3"><h3 className="text-sm font-semibold text-white">Exploración 3D</h3><p className="mt-1 text-[10px] text-slate-500">Vista interactiva de la proyección</p></div><Forecast3D data={forecast} /></div></div> : <div className="flex min-h-[250px] flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 bg-[#11141b] px-6 text-center"><div className="mb-4 rounded-2xl bg-red-500/[0.08] p-4 text-red-400"><BarChart3 className="h-7 w-7" /></div><h3 className="text-sm font-semibold text-white">Aún no hay una proyección</h3><p className="mt-2 max-w-sm text-xs leading-5 text-slate-500">Carga un documento, verifica las tablas detectadas, entrena el modelo y genera tu primer pronóstico.</p></div>}
               {forecast.length > 0 && <div className="mt-5 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#11141b]"><div className="border-b border-white/[0.07] px-5 py-4"><h3 className="text-sm font-semibold text-white">Detalle del pronóstico</h3></div><div className="max-h-72 overflow-auto"><table className="w-full min-w-[520px] text-left text-xs"><thead className="sticky top-0 bg-[#151922] text-[10px] uppercase tracking-wider text-slate-500"><tr><th className="px-5 py-3">Fecha</th><th className="px-5 py-3">Proyección</th><th className="px-5 py-3">Rango inferior</th><th className="px-5 py-3">Rango superior</th></tr></thead><tbody>{forecast.slice(0, 60).map((point) => <tr key={point.ds} className="border-t border-white/[0.05] text-slate-300"><td className="px-5 py-3">{point.ds}</td><td className="px-5 py-3 font-semibold text-white">{formatNumber(point.yhat)}</td><td className="px-5 py-3 text-slate-500">{formatNumber(point.yhat_lower)}</td><td className="px-5 py-3 text-slate-500">{formatNumber(point.yhat_upper)}</td></tr>)}</tbody></table></div></div>}
             </section>
