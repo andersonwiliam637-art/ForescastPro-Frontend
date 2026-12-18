@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -16,8 +16,8 @@ import ExecutiveReport from "@/components/ExecutiveReport";
 import AccuracyCenter from "@/components/AccuracyCenter";
 import ScenarioSimulator from "@/components/ScenarioSimulator";
 import InsightCenter from "@/components/InsightCenter";
-import { uploadCSV, trainModel, predict, getMe, getBillingStatus, getAccuracy, getInsights, logoutAccount } from "@/lib/api";
-import type { PredictPoint, UploadResponse, BillingStatusResponse, AccuracyResponse, InsightsResponse } from "@/lib/api";
+import { uploadCSV, trainModel, predict, getMe, getBillingStatus, getAccuracy, getInsights, getHealth, logoutAccount } from "@/lib/api";
+import type { PredictPoint, UploadResponse, BillingStatusResponse, AccuracyResponse, InsightsResponse, HealthResponse } from "@/lib/api";
 
 const RECURRENTE_CHECKOUT_URL =
   process.env.NEXT_PUBLIC_RECURRENTE_CHECKOUT_URL ||
@@ -45,6 +45,8 @@ export default function DashboardPage() {
   const [billing, setBilling] = useState<BillingStatusResponse | null>(null);
   const [accuracy, setAccuracy] = useState<AccuracyResponse | null>(null);
   const [insights, setInsights] = useState<InsightsResponse | null>(null);
+  const [backendHealth, setBackendHealth] = useState<HealthResponse | null>(null);
+  const [backendHealthError, setBackendHealthError] = useState("");
   const [uploadSummary, setUploadSummary] = useState<UploadResponse | null>(null);
   const [loadingTrain, setLoadingTrain] = useState(false);
   const [loadingPredict, setLoadingPredict] = useState(false);
@@ -61,10 +63,25 @@ export default function DashboardPage() {
     black: { accent: "#f1f5f9", soft: "rgba(241,245,249,.1)", bg: "#030405" },
   }[theme];
 
+  const refreshBackendHealth = useCallback(async () => {
+    try {
+      const result = await getHealth();
+      setBackendHealth(result);
+      setBackendHealthError("");
+    } catch (cause) {
+      setBackendHealth(null);
+      setBackendHealthError(cause instanceof Error ? cause.message : "No se pudo consultar el backend.");
+    }
+  }, []);
+
   const loadAnalytics = async (key: string) => {
     const [accuracyResult, insightsResult] = await Promise.allSettled([getAccuracy(key), getInsights(key)]);
+    const failures: string[] = [];
     if (accuracyResult.status === "fulfilled") setAccuracy(accuracyResult.value);
+    else failures.push("Precisión (/accuracy): " + accuracyResult.reason.message);
     if (insightsResult.status === "fulfilled") setInsights(insightsResult.value);
+    else failures.push("Alertas (/insights): " + insightsResult.reason.message);
+    if (failures.length) setError(failures.join(" · "));
   };
 
   useEffect(() => {
@@ -73,6 +90,8 @@ export default function DashboardPage() {
     if (!key) { router.replace("/"); return; }
     setApiKey(key);
     setTenantName(name);
+    void refreshBackendHealth();
+    const healthTimer = window.setInterval(() => { void refreshBackendHealth(); }, 60_000);
     getMe(key).then((data) => {
       setWorkspace(data);
       setReady(true);
@@ -99,8 +118,11 @@ export default function DashboardPage() {
     };
     refreshBilling();
     const billingTimer = window.setInterval(refreshBilling, 60_000);
-    return () => window.clearInterval(billingTimer);
-  }, [router]);
+    return () => {
+      window.clearInterval(billingTimer);
+      window.clearInterval(healthTimer);
+    };
+  }, [router, refreshBackendHealth]);
 
   const refreshWorkspace = async () => {
     if (!apiKey) return;
@@ -119,6 +141,7 @@ export default function DashboardPage() {
         ? "Detecté " + (result.detected_table_count || 1) + " tabla(s): " + firstTable.date_column + " → fecha; " + firstTable.sales_column + " → métrica."
         : "Se reconoció la estructura de ventas del documento.";
       const quality = [
+        result.message,
         formatNumber(result.rows) + " registros diarios válidos (" + result.date_min + " a " + result.date_max + ").",
         recognition,
         result.rows_removed > 0 ? result.rows_removed + " filas descartadas." : "",
@@ -138,10 +161,10 @@ export default function DashboardPage() {
   const handleTrain = async () => {
     setLoadingTrain(true); setError(""); setStatus("Entrenando el modelo Holt-Winters...");
     try {
-      await trainModel(apiKey);
+      const result = await trainModel(apiKey);
       await refreshWorkspace();
       await loadAnalytics(apiKey);
-      setStatus("Modelo entrenado y validación temporal calculada con Holt-Winters.");
+      setStatus(result.message + " Registros entrenados: " + result.rows_trained + " · Motor: " + result.engine + ".");
     } catch (e: any) { setError(e.message || "No se pudo entrenar el modelo."); setStatus(""); }
     finally { setLoadingTrain(false); }
   };
@@ -153,7 +176,7 @@ export default function DashboardPage() {
       setForecast(result.forecast || []);
       await loadAnalytics(apiKey);
       setActiveSection("forecasts");
-      setStatus("Pronóstico de " + days + " días generado.");
+      setStatus("Pronóstico generado por la API: " + result.days + " días · " + result.forecast.length + " puntos · Motor: " + result.engine + " · " + new Date(result.generated_at).toLocaleString("es-GT") + ".");
     } catch (e: any) { setError(e.message || "No se pudo generar el pronóstico."); setStatus(""); }
     finally { setLoadingPredict(false); }
   };
@@ -199,7 +222,14 @@ export default function DashboardPage() {
       <div className="mt-9 rounded-2xl border border-white/[0.07] bg-[#11141b] p-4">
         <div className="mb-3 flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-emerald-400" /><span className="text-xs font-semibold text-slate-200">Espacio aislado</span></div>
         <p className="text-[11px] leading-5 text-slate-500">Tus datos y modelos se guardan en el espacio de tu empresa.</p>
-        <div className="mt-3 flex items-center gap-2 text-[10px] text-emerald-400"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> PostgreSQL conectado</div>
+        <div className={"mt-3 flex items-center gap-2 text-[10px] " + (backendHealth?.status === "ok" && backendHealth.database === "connected" ? "text-emerald-400" : backendHealthError ? "text-rose-400" : "text-amber-300")}>
+          <span className={"h-1.5 w-1.5 rounded-full " + (backendHealth?.status === "ok" && backendHealth.database === "connected" ? "bg-emerald-400" : backendHealthError ? "bg-rose-400" : "bg-amber-300")} />
+          {backendHealth?.status === "ok" && backendHealth.database === "connected"
+            ? "PostgreSQL conectado"
+            : backendHealthError ? "API / PostgreSQL no disponible" : "Comprobando API y PostgreSQL..."}
+        </div>
+        {backendHealth && <p className="mt-2 text-[10px] text-slate-500">API {backendHealth.status.toUpperCase()} · v{backendHealth.version} · {backendHealth.engine}</p>}
+        {backendHealthError && <p className="mt-2 break-words text-[10px] text-rose-300">{backendHealthError}</p>}
       </div>
       <div className="mt-auto border-t border-white/[0.07] pt-5">
         <div className="mb-4 flex items-center gap-3 px-1">
@@ -270,7 +300,12 @@ export default function DashboardPage() {
             <section id="overview" className="scroll-mt-24">
               <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
                 <div><div className="mb-2 inline-flex items-center gap-2 rounded-full border border-red-500/20 bg-red-500/[0.08] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-red-300"><Sparkles className="h-3 w-3" /> Intelligence workspace</div><h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">Resumen ejecutivo</h1><p className="mt-1.5 text-sm text-slate-500">Visión de datos, rendimiento y proyecciones de {tenantName}.</p></div>
-                <button onClick={() => refreshWorkspace().catch(() => {})} className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[#11141b] px-3.5 py-2.5 text-xs font-medium text-slate-300 transition hover:border-white/20 hover:text-white"><RefreshCw className="h-3.5 w-3.5" /> Actualizar datos</button>
+                <button onClick={() => {
+                  void refreshBackendHealth();
+                  refreshWorkspace()
+                    .then(() => setStatus("Datos de la empresa actualizados desde /me."))
+                    .catch((cause) => setError(cause instanceof Error ? cause.message : "No se pudieron actualizar los datos."));
+                }} className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[#11141b] px-3.5 py-2.5 text-xs font-medium text-slate-300 transition hover:border-white/20 hover:text-white"><RefreshCw className="h-3.5 w-3.5" /> Actualizar datos</button>
               </div>
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <div className="rounded-2xl border border-white/[0.07] bg-[#11141b] p-5"><div className="flex items-center justify-between"><span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Registros analizados</span><Database className="h-4 w-4 text-red-400" /></div><p className="mt-4 text-3xl font-semibold tabular-nums text-white">{rowsAnalyzed === null ? "—" : formatNumber(rowsAnalyzed)}</p><p className="mt-2 text-[11px] text-slate-500">Días válidos almacenados</p></div>
