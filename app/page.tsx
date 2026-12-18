@@ -3,26 +3,26 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Sparkles, ArrowRight, BarChart3, Shield, Zap, CreditCard, RefreshCw, LogOut, KeyRound } from "lucide-react";
+import { Sparkles, ArrowRight, BarChart3, Shield, Zap, CreditCard, Mail, LogOut, RefreshCw } from "lucide-react";
 import ParticlesBackground from "@/components/ParticlesBackground";
-import { getBillingStatus, registerAccount, loginAccount, logoutAccount, requestPasswordReset } from "@/lib/api";
+import { getBillingStatus, requestMagicLink, logoutAccount } from "@/lib/api";
 
 const RECURRENTE_CHECKOUT_URL =
   process.env.NEXT_PUBLIC_RECURRENTE_CHECKOUT_URL ||
   "https://app.recurrente.com/s/willy-salan/forescast_pro";
 
-type Mode = "register" | "login" | "forgot";
+type Mode = "register" | "login";
 
 export default function HomePage() {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("register");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [credential, setCredential] = useState("");
   const [billingStatus, setBillingStatus] = useState("");
   const [loading, setLoading] = useState(false);
   const [restoring, setRestoring] = useState(true);
+  const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -45,8 +45,9 @@ export default function HomePage() {
         ? "Tu prueba gratuita terminó. Puedes contratar el plan para recuperar el acceso."
         : "La cuenta existe, pero su suscripción requiere atención.");
     }).catch(() => {
-      setCredential(""); setNotice("No se pudo restaurar la sesión. Conservamos los datos guardados; inicia sesión nuevamente.");
+      setCredential("");
       setMode("login");
+      setNotice("No se pudo restaurar la sesión guardada. Solicita un enlace seguro para volver a entrar.");
     }).finally(() => setRestoring(false));
   }, [router]);
 
@@ -58,37 +59,20 @@ export default function HomePage() {
     router.replace("/dashboard");
   };
 
-  const handleRegister = async (event: React.FormEvent) => {
+  const handleRequestLink = async (event: React.FormEvent) => {
     event.preventDefault();
-    setLoading(true); setError(""); setNotice("");
+    setLoading(true);
+    setError("");
+    setNotice("");
     try {
-      const result = await registerAccount(name.trim(), email.trim().toLowerCase(), password);
-      saveSession(result);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo crear la cuenta.");
-    } finally { setLoading(false); }
-  };
-
-  const handleLogin = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setLoading(true); setError(""); setNotice("");
-    try {
-      const result = await loginAccount(email.trim().toLowerCase(), password);
-      saveSession(result);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo iniciar sesión.");
-    } finally { setLoading(false); }
-  };
-
-  const handleForgot = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setLoading(true); setError(""); setNotice("");
-    try {
-      const result = await requestPasswordReset(email.trim().toLowerCase());
+      const result = await requestMagicLink(email.trim().toLowerCase(), mode === "register" ? name.trim() : undefined);
+      setSent(true);
       setNotice(result.message);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo solicitar la recuperación.");
-    } finally { setLoading(false); }
+      setError(cause instanceof Error ? cause.message : "No se pudo enviar el enlace.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleLogout = async () => {
@@ -97,8 +81,11 @@ export default function HomePage() {
     localStorage.removeItem("fp_api_key");
     localStorage.removeItem("fp_tenant_name");
     localStorage.removeItem("fp_tenant_email");
-    setCredential(""); setPassword(""); setBillingStatus("");
-    setMode("login"); setNotice("Sesión cerrada. Puedes volver a ingresar con tu correo y contraseña.");
+    setCredential("");
+    setBillingStatus("");
+    setSent(false);
+    setMode("login");
+    setNotice("Sesión cerrada. Escribe tu correo y te enviaremos un enlace nuevo.");
   };
 
   const features = [
@@ -151,52 +138,39 @@ export default function HomePage() {
               </div>
             ) : credential ? (
               <div className="py-10 text-center text-slate-400">Abriendo tu panel...</div>
+            ) : sent ? (
+              <div className="py-5 text-center">
+                <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-500/10 text-red-300"><Mail className="h-7 w-7" /></div>
+                <h2 className="text-xl font-semibold text-white">Revisa tu correo</h2>
+                <p className="mt-3 text-sm leading-6 text-slate-300">Enviamos un enlace de acceso a <strong className="text-white">{email}</strong>, si el correo corresponde a una cuenta o registro válido.</p>
+                <p className="mt-3 text-xs text-slate-500">El enlace es de un solo uso y vence en 10 minutos. Revisa también Spam o Promociones.</p>
+                {error && <p role="alert" className="mt-4 text-sm text-rose-400">{error}</p>}
+                <button onClick={() => { setSent(false); setError(""); }} className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg border border-slate-600 px-4 py-3 text-sm text-slate-300"><RefreshCw className="h-4 w-4" /> Volver</button>
+              </div>
             ) : (
               <>
                 <div className="mb-6 flex rounded-xl border border-white/10 bg-black/20 p-1">
-                  <button onClick={() => { setMode("login"); setError(""); setNotice(""); }} className={"flex-1 rounded-lg px-3 py-2 text-sm font-medium " + (mode === "login" ? "bg-red-500 text-white" : "text-slate-400")}>Iniciar sesión</button>
-                  <button onClick={() => { setMode("register"); setError(""); setNotice(""); }} className={"flex-1 rounded-lg px-3 py-2 text-sm font-medium " + (mode === "register" ? "bg-red-500 text-white" : "text-slate-400")}>Crear cuenta</button>
+                  <button type="button" onClick={() => { setMode("login"); setError(""); setNotice(""); }} className={"flex-1 rounded-lg px-3 py-2 text-sm font-medium " + (mode === "login" ? "bg-red-500 text-white" : "text-slate-400")}>Iniciar sesión</button>
+                  <button type="button" onClick={() => { setMode("register"); setError(""); setNotice(""); }} className={"flex-1 rounded-lg px-3 py-2 text-sm font-medium " + (mode === "register" ? "bg-red-500 text-white" : "text-slate-400")}>Crear empresa</button>
                 </div>
-
-                {mode === "forgot" ? (
-                  <>
-                    <h2 className="mb-1 text-xl font-semibold text-white">Recuperar contraseña</h2>
-                    <p className="mb-5 text-sm text-slate-400">Enviaremos un enlace de un solo uso al correo registrado. Vence en 30 minutos.</p>
-                    <form onSubmit={handleForgot} className="space-y-4">
-                      <label className="block text-xs text-slate-400">Correo de tu empresa
-                        <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-600 bg-slate-900/80 px-4 py-3 text-white" placeholder="tu@empresa.com" />
-                      </label>
-                      {notice && <p role="status" className="text-sm text-emerald-300">{notice}</p>}
-                      {error && <p role="alert" className="text-sm text-rose-400">{error}</p>}
-                      <button disabled={loading} className="w-full rounded-lg bg-red-500 px-4 py-3 font-semibold text-white disabled:opacity-60">{loading ? "Enviando..." : "Enviar enlace de recuperación"}</button>
-                      <button type="button" onClick={() => setMode("login")} className="w-full text-sm text-slate-400">Volver a iniciar sesión</button>
-                    </form>
-                  </>
-                ) : (
-                  <>
-                    <h2 className="mb-1 text-xl font-semibold text-white">{mode === "register" ? "Crear cuenta empresarial" : "Bienvenido de nuevo"}</h2>
-                    <p className="mb-6 text-sm text-slate-400">{mode === "register" ? "Obtén 7 días de acceso completo, sin tarjeta y sin cobro automático." : "Ingresa con el correo y la contraseña que registraste anteriormente."}</p>
-                    <form onSubmit={mode === "register" ? handleRegister : handleLogin} className="space-y-4">
-                      {mode === "register" && <label className="block text-xs text-slate-400">Nombre de empresa / proyecto *
-                        <input type="text" required minLength={2} maxLength={120} value={name} onChange={(e) => setName(e.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-600 bg-slate-900/80 px-4 py-3 text-white" placeholder="Ej: Distribuidora El Sol" />
-                      </label>}
-                      <label className="block text-xs text-slate-400">Correo electrónico *
-                        <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-600 bg-slate-900/80 px-4 py-3 text-white" placeholder="tu@empresa.com" autoComplete="email" />
-                      </label>
-                      <label className="block text-xs text-slate-400">Contraseña *
-                        <input type="password" required minLength={mode === "register" ? 10 : 1} maxLength={128} value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-600 bg-slate-900/80 px-4 py-3 text-white" autoComplete={mode === "register" ? "new-password" : "current-password"} placeholder={mode === "register" ? "Mínimo 10 caracteres" : "Tu contraseña"} />
-                      </label>
-                      {error && <p role="alert" className="text-sm text-rose-400">{error}</p>}
-                      {notice && <p role="status" className="text-sm text-emerald-300">{notice}</p>}
-                      <button disabled={loading} className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-red-500 to-red-600 px-4 py-3 font-semibold text-slate-950 disabled:opacity-60">
-                        {loading ? "Procesando..." : mode === "register" ? "Crear cuenta · 7 días gratis" : "Iniciar sesión"}
-                        {!loading && <ArrowRight className="h-4 w-4" />}
-                      </button>
-                    </form>
-                    {mode === "login" && <button onClick={() => { setMode("forgot"); setError(""); setNotice(""); }} className="mt-4 flex w-full items-center justify-center gap-2 text-sm text-slate-400 hover:text-white"><KeyRound className="h-4 w-4" /> ¿Olvidaste tu contraseña?</button>}
-                    {mode === "register" && <p className="mt-4 text-center text-xs text-slate-500">Ya tienes una empresa registrada? <button onClick={() => setMode("login")} className="text-red-300">Inicia sesión</button></p>}
-                  </>
-                )}
+                <h2 className="mb-1 text-xl font-semibold text-white">{mode === "register" ? "Crear cuenta empresarial" : "Accede a tu empresa"}</h2>
+                <p className="mb-6 text-sm text-slate-400">{mode === "register" ? "Recibe 7 días de acceso completo después de verificar tu correo. Sin tarjeta ni cobros automáticos." : "Escribe el correo registrado. Te enviaremos un enlace seguro; no necesitas contraseña."}</p>
+                <form onSubmit={handleRequestLink} className="space-y-4">
+                  {mode === "register" && <label className="block text-xs text-slate-400">Nombre de empresa / proyecto *
+                    <input type="text" required minLength={2} maxLength={120} value={name} onChange={(e) => setName(e.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-600 bg-slate-900/80 px-4 py-3 text-white" placeholder="Ej: Distribuidora El Sol" autoComplete="organization" />
+                  </label>}
+                  <label className="block text-xs text-slate-400">Correo electrónico *
+                    <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-600 bg-slate-900/80 px-4 py-3 text-white" placeholder="tu@empresa.com" autoComplete="email" />
+                  </label>
+                  {error && <p role="alert" className="text-sm text-rose-400">{error}</p>}
+                  {notice && <p role="status" className="text-sm text-emerald-300">{notice}</p>}
+                  <button disabled={loading} className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-red-500 to-red-600 px-4 py-3 font-semibold text-slate-950 disabled:opacity-60">
+                    {loading ? "Enviando enlace..." : "Enviar enlace seguro"}
+                    {!loading && <ArrowRight className="h-4 w-4" />}
+                  </button>
+                </form>
+                <p className="mt-5 text-center text-xs text-slate-500">Sin contraseña · Enlace válido durante 10 minutos · Sesión de 30 días</p>
+                {mode === "register" && <p className="mt-3 text-center text-xs text-slate-500">¿Ya tienes una empresa? <button type="button" onClick={() => { setMode("login"); setError(""); setNotice(""); }} className="text-red-300">Inicia sesión</button></p>}
               </>
             )}
           </motion.div>
