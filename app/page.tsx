@@ -35,7 +35,7 @@ export default function HomePage() {
     setEmail(window.localStorage.getItem("fp_tenant_email") || "");
     getBillingStatus(savedKey)
       .then((billing) => {
-        if (billing.active) {
+        if (billing.active || billing.status === "trialing") {
           router.replace("/dashboard");
           return;
         }
@@ -87,7 +87,7 @@ export default function HomePage() {
     setError("");
     try {
       const billing = await getBillingStatus(apiKey);
-      if (billing.active) {
+      if (billing.active || billing.status === "trialing") {
         router.push("/dashboard");
         return;
       }
@@ -243,6 +243,11 @@ export default function HomePage() {
                     : <>Completa el checkout con <strong className="text-white">{email}</strong>.</>}
                   Recurrente gestionará los cobros de renovación según la frecuencia mensual configurada en el producto.
                 </p>
+                {billingStatus === "trialing" && (
+                  <button type="button" onClick={() => router.push("/dashboard")} className="w-full mb-3 flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-emerald-500/15 border border-emerald-400/30 text-emerald-200 font-semibold hover:bg-emerald-500/20 transition">
+                    Entrar a mi panel · prueba activa <ArrowRight className="w-4 h-4" />
+                  </button>
+                )}
                 <a
                   href={RECURRENTE_CHECKOUT_URL}
                   target="_blank"
