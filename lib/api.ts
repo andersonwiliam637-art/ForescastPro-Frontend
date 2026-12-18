@@ -4,7 +4,10 @@ export interface TenantCreateResponse {
   tenant_id: string;
   api_key: string;
   name: string;
-  billing_status: "pending_payment" | string;
+  billing_status: "trialing" | string;
+  trial_started_at?: string;
+  trial_ends_at?: string;
+  trial_days_remaining?: number;
   message?: string;
 }
 
@@ -19,6 +22,9 @@ export interface BillingStatusResponse {
   current_period_end?: string | null;
   cancel_at?: string | null;
   cancel_at_period_end?: boolean;
+  trial_started_at?: string | null;
+  trial_ends_at?: string | null;
+  trial_days_remaining?: number;
 }
 
 export interface PredictPoint {
