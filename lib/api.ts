@@ -17,12 +17,18 @@ const authHeaders = (credential: string, extra: HeadersInit = {}): HeadersInit =
     : { ...extra, "X-API-Key": credential };
 
 async function authRequest<T>(path: string, body: unknown): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-    cache: "no-store",
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      cache: "no-store",
+      signal: AbortSignal.timeout(30000),
+    });
+  } catch {
+    throw new Error("No se pudo conectar con ForecastRevelion. Comprueba tu conexión y vuelve a intentar.");
+  }
   const result = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(result.detail || "No se pudo completar la solicitud.");
   return result as T;
