@@ -1,3 +1,48 @@
+
+export interface AuthResponse {
+  access_token: string;
+  token_type: "bearer";
+  expires_at: string;
+  tenant_id: string;
+  name: string;
+  email: string;
+  billing_status: string;
+  trial_ends_at?: string | null;
+  trial_days_remaining?: number;
+}
+
+const authHeaders = (credential: string, extra: HeadersInit = {}): HeadersInit =>
+  credential.startsWith("frs_")
+    ? { ...extra, Authorization: \`Bearer \${credential}\` }
+    : { ...extra, "X-API-Key": credential };
+
+async function authRequest<T>(path: string, body: unknown): Promise<T> {
+  const response = await fetch(\`\${API_BASE}\${path}\`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    cache: "no-store",
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.detail || "No se pudo completar la solicitud.");
+  return result as T;
+}
+
+export const registerAccount = (name: string, email: string, password: string) =>
+  authRequest<AuthResponse>("/auth/register", { name, email, password });
+
+export const loginAccount = (email: string, password: string) =>
+  authRequest<AuthResponse>("/auth/login", { email, password });
+
+export const logoutAccount = (token: string) =>
+  authRequest<{ status: string }>("/auth/logout", {}).catch(() => ({ status: "local" }));
+
+export const requestPasswordReset = (email: string) =>
+  authRequest<{ status: string; message: string }>("/auth/forgot-password", { email });
+
+export const resetPassword = (token: string, password: string) =>
+  authRequest<{ status: string; message: string }>("/auth/reset-password", { token, password });
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://forecastpro-latam.onrender.com";
 
 export interface TenantCreateResponse {
@@ -81,7 +126,7 @@ export async function createTenant(name: string, email: string): Promise<TenantC
 
 export async function getBillingStatus(apiKey: string): Promise<BillingStatusResponse> {
   const res = await fetch(`${API_BASE}/billing/status`, {
-    headers: { "X-API-Key": apiKey },
+    headers: authHeaders(apiKey),
     cache: "no-store",
   });
   if (!res.ok) {
@@ -186,7 +231,7 @@ export interface InsightsResponse {
 
 export async function getAccuracy(apiKey: string): Promise<AccuracyResponse> {
   const res = await fetch(`${API_BASE}/accuracy`, {
-    headers: { "X-API-Key": apiKey }, cache: "no-store",
+    headers: authHeaders(apiKey), cache: "no-store",
   });
   if (!res.ok) throw new Error("No se pudo consultar la precisión del pronóstico.");
   return res.json();
