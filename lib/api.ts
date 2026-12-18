@@ -11,6 +11,21 @@ export interface AuthResponse {
   trial_days_remaining?: number;
 }
 
+export interface MagicLinkRequestResponse {
+  status: string;
+  message: string;
+  expires_in_minutes: number;
+}
+
+export const requestMagicLink = (email: string, companyName?: string) =>
+  authRequest<MagicLinkRequestResponse>("/auth/magic-link/request", {
+    email,
+    ...(companyName ? { company_name: companyName } : {}),
+  });
+
+export const verifyMagicLink = (token: string) =>
+  authRequest<AuthResponse>("/auth/magic-link/verify", { token });
+
 const authHeaders = (credential: string, extra: HeadersInit = {}): HeadersInit =>
   credential.startsWith("frs_")
     ? { ...extra, Authorization: `Bearer ${credential}` }
