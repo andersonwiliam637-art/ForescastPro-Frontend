@@ -16,7 +16,7 @@ import ExecutiveReport from "@/components/ExecutiveReport";
 import AccuracyCenter from "@/components/AccuracyCenter";
 import ScenarioSimulator from "@/components/ScenarioSimulator";
 import InsightCenter from "@/components/InsightCenter";
-import { uploadCSV, trainModel, predict, getMe, getBillingStatus, getAccuracy, getInsights } from "@/lib/api";
+import { uploadCSV, trainModel, predict, getMe, getBillingStatus, getAccuracy, getInsights, logoutAccount } from "@/lib/api";
 import type { PredictPoint, UploadResponse, BillingStatusResponse, AccuracyResponse, InsightsResponse } from "@/lib/api";
 
 const RECURRENTE_CHECKOUT_URL =
@@ -68,7 +68,7 @@ export default function DashboardPage() {
   };
 
   useEffect(() => {
-    const key = localStorage.getItem("fp_api_key");
+    const key = localStorage.getItem("fp_access_token") || localStorage.getItem("fp_api_key");
     const name = localStorage.getItem("fp_tenant_name") || "Empresa";
     if (!key) { router.replace("/"); return; }
     setApiKey(key);
@@ -159,8 +159,11 @@ export default function DashboardPage() {
   };
 
   const handleLogout = () => {
+    if (apiKey) void logoutAccount(apiKey).catch(() => false);
+    localStorage.removeItem("fp_access_token");
     localStorage.removeItem("fp_api_key");
     localStorage.removeItem("fp_tenant_name");
+    localStorage.removeItem("fp_tenant_email");
     router.replace("/");
   };
   const average = useMemo(() => forecast.length ? forecast.reduce((sum, point) => sum + point.yhat, 0) / forecast.length : 0, [forecast]);
