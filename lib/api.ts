@@ -13,11 +13,11 @@ export interface AuthResponse {
 
 const authHeaders = (credential: string, extra: HeadersInit = {}): HeadersInit =>
   credential.startsWith("frs_")
-    ? { ...extra, Authorization: \`Bearer \${credential}\` }
+    ? { ...extra, Authorization: `Bearer ${credential}` }
     : { ...extra, "X-API-Key": credential };
 
 async function authRequest<T>(path: string, body: unknown): Promise<T> {
-  const response = await fetch(\`\${API_BASE}\${path}\`, {
+  const response = await fetch(`${API_BASE}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -34,8 +34,10 @@ export const registerAccount = (name: string, email: string, password: string) =
 export const loginAccount = (email: string, password: string) =>
   authRequest<AuthResponse>("/auth/login", { email, password });
 
-export const logoutAccount = (token: string) =>
-  authRequest<{ status: string }>("/auth/logout", {}).catch(() => ({ status: "local" }));
+export const logoutAccount = async (token: string) => {
+  const response = await fetch(API_BASE + "/auth/logout", { method: "POST", headers: authHeaders(token), cache: "no-store" });
+  return response.ok;
+};
 
 export const requestPasswordReset = (email: string) =>
   authRequest<{ status: string; message: string }>("/auth/forgot-password", { email });
@@ -141,7 +143,7 @@ export async function uploadCSV(apiKey: string, file: File): Promise<UploadRespo
   form.append("file", file);
   const res = await fetch(`${API_BASE}/upload`, {
     method: "POST",
-    headers: { "X-API-Key": apiKey },
+    headers: authHeaders(apiKey),
     body: form,
   });
   if (!res.ok) {
@@ -154,7 +156,7 @@ export async function uploadCSV(apiKey: string, file: File): Promise<UploadRespo
 export async function trainModel(apiKey: string): Promise<{ message: string; status?: string }> {
   const res = await fetch(`${API_BASE}/train`, {
     method: "POST",
-    headers: { "X-API-Key": apiKey },
+    headers: authHeaders(apiKey),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
@@ -165,7 +167,7 @@ export async function trainModel(apiKey: string): Promise<{ message: string; sta
 
 export async function predict(apiKey: string, days: number = 30): Promise<PredictResponse> {
   const res = await fetch(`${API_BASE}/predict?days=${days}`, {
-    headers: { "X-API-Key": apiKey },
+    headers: authHeaders(apiKey),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
@@ -176,7 +178,7 @@ export async function predict(apiKey: string, days: number = 30): Promise<Predic
 
 export async function getMe(apiKey: string): Promise<any> {
   const res = await fetch(`${API_BASE}/me`, {
-    headers: { "X-API-Key": apiKey },
+    headers: authHeaders(apiKey),
   });
   if (!res.ok) throw new Error("API Key inválida");
   return res.json();
@@ -239,7 +241,7 @@ export async function getAccuracy(apiKey: string): Promise<AccuracyResponse> {
 
 export async function getInsights(apiKey: string): Promise<InsightsResponse> {
   const res = await fetch(`${API_BASE}/insights`, {
-    headers: { "X-API-Key": apiKey }, cache: "no-store",
+    headers: authHeaders(apiKey), cache: "no-store",
   });
   if (!res.ok) throw new Error("No se pudieron consultar las señales analíticas.");
   return res.json();
