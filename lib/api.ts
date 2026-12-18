@@ -145,3 +145,57 @@ export async function healthCheck(): Promise<boolean> {
     return false;
   }
 }
+
+
+export interface AccuracyMetrics {
+  status: string;
+  wape: number | null;
+  mae: number | null;
+  bias_pct: number | null;
+  points: number;
+  folds?: number;
+  horizon?: number;
+  details?: Array<Record<string, number | string | null>>;
+  evaluated_at?: string;
+  latest_actual_date?: string | null;
+}
+
+export interface AccuracyResponse {
+  validation: AccuracyMetrics | null;
+  realized: AccuracyMetrics;
+}
+
+export interface InsightAlert {
+  id: string;
+  type: "anomaly" | "trend";
+  severity: "medium" | "high";
+  title: string;
+  description: string;
+  value_pct: number | null;
+  score: number | null;
+  date: string;
+}
+
+export interface InsightsResponse {
+  status: string;
+  alerts: InsightAlert[];
+  reason?: string;
+  signal_method?: string;
+  generated_at: string;
+}
+
+export async function getAccuracy(apiKey: string): Promise<AccuracyResponse> {
+  const res = await fetch(`${API_BASE}/accuracy`, {
+    headers: { "X-API-Key": apiKey }, cache: "no-store",
+  });
+  if (!res.ok) throw new Error("No se pudo consultar la precisión del pronóstico.");
+  return res.json();
+}
+
+export async function getInsights(apiKey: string): Promise<InsightsResponse> {
+  const res = await fetch(`${API_BASE}/insights`, {
+    headers: { "X-API-Key": apiKey }, cache: "no-store",
+  });
+  if (!res.ok) throw new Error("No se pudieron consultar las señales analíticas.");
+  return res.json();
+}

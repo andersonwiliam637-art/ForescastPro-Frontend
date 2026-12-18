@@ -1,9 +1,29 @@
 {
-  "id": "/", "name": "ForecastPro LATAM", "short_name": "ForecastPro",
-  "description": "Pronósticos comerciales y análisis de ventas para empresas.",
-  "start_url": "/?source=pwa", "scope": "/", "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"], "orientation": "any",
-  "background_color": "#080b12", "theme_color": "#e11d48",
-  "categories": ["business", "productivity"], "prefer_related_applications": false,
-  "icons": [{"src": "/icons/forecastpro.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}]
+  "id": "/",
+  "name": "ForecastRevelion",
+  "short_name": "Revelion",
+  "description": "Business Forecasting & Intelligence: pronósticos Holt-Winters, precisión y señales de ventas.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "background_color": "#080b12",
+  "theme_color": "#e11d48",
+  "categories": [
+    "business",
+    "productivity"
+  ],
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "/icons/forecastrevelion.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }

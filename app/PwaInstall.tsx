@@ -87,11 +87,11 @@ export default function PwaInstall() {
     <div className="fixed bottom-4 right-4 z-[90] flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2">
       {showInstructions && (
         <section
-          aria-label="Instrucciones para instalar ForecastPro"
+          aria-label="Instrucciones para instalar ForecastRevelion"
           className="w-[min(21rem,calc(100vw-2rem))] rounded-2xl border border-red-500/30 bg-slate-950/95 p-4 text-sm text-slate-200 shadow-2xl backdrop-blur"
         >
           <div className="mb-2 flex items-center justify-between gap-3">
-            <h2 className="font-semibold text-white">Instala ForecastPro</h2>
+            <h2 className="font-semibold text-white">Instala ForecastRevelion</h2>
             <button
               type="button"
               aria-label="Cerrar instrucciones"
@@ -121,7 +121,7 @@ export default function PwaInstall() {
             </div>
           )}
           <p className="mt-3 text-xs text-slate-400">
-            Después encontrarás el icono de ForecastPro junto a tus aplicaciones.
+            Después encontrarás el icono de ForecastRevelion junto a tus aplicaciones.
             Se necesita conexión a internet para consultar y procesar datos.
           </p>
         </section>
@@ -146,7 +146,7 @@ export default function PwaInstall() {
           <rect x="5" y="3" width="14" height="18" rx="2" />
           <path d="M9 7h6M9 17h6M12 11v4m-2-2 2 2 2-2" />
         </svg>
-        {installEvent ? "Instalar ForecastPro" : "Instalar app"}
+        {installEvent ? "Instalar ForecastRevelion" : "Instalar app"}
       </button>
     </div>
   );

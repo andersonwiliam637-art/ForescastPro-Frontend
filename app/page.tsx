@@ -121,14 +121,14 @@ export default function HomePage() {
             Executive Intelligence · LATAM Edition
           </div>
           <h1 className="text-4xl md:text-6xl font-bold tracking-tight text-white mb-4">
-            ForecastPro{" "}
+            ForecastRevelion{" "}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-300 to-red-500">
               LATAM
             </span>
           </h1>
           <p className="text-lg text-slate-400 max-w-2xl mx-auto">
-            Forecasting estadístico de ventas para empresas de Latinoamérica.
-            Pronósticos comerciales explicables, listos para analizar y escalar.
+            Business Forecasting & Intelligence para empresas de Latinoamérica.
+            Pronósticos Holt-Winters explicables, backtesting y señales de negocio.
           </p>
         </motion.div>
 
@@ -153,7 +153,7 @@ export default function HomePage() {
               {
                 icon: Zap,
                 title: "Carga documental",
-                desc: "Carga PDF con tablas digitales, Excel o CSV. ForecastPro reconoce fechas y métricas de ventas.",
+                desc: "Carga PDF con tablas digitales, Excel o CSV. ForecastRevelion reconoce fechas y métricas de ventas.",
               },
             ].map((feature, index) => (
               <div
@@ -239,7 +239,7 @@ export default function HomePage() {
                 </p>
                 <p className="text-sm text-slate-400 mb-5">
                   {billingStatus === "expired"
-                    ? "Tus 5 días de acceso gratuito finalizaron. Contrata el plan mensual para volver a utilizar ForecastPro."
+                    ? "Tus 5 días de acceso gratuito finalizaron. Contrata el plan mensual para volver a utilizar ForecastRevelion."
                     : <>Completa el checkout con <strong className="text-white">{email}</strong>.</>}
                   Recurrente gestionará los cobros de renovación según la frecuencia mensual configurada en el producto.
                 </p>
@@ -276,7 +276,7 @@ export default function HomePage() {
         </div>
 
         <p className="text-center text-xs text-slate-600 mt-12">
-          ForecastPro LATAM · Powered by Holt-Winters + FastAPI
+          ForecastRevelion LATAM · Powered by Holt-Winters · FastAPI
         </p>
       </div>
     </div>

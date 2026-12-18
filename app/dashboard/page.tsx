@@ -7,14 +7,17 @@ import {
   Activity, AlertTriangle, ArrowUpRight, BarChart3, Bell, CalendarDays,
   CheckCircle2, ChevronRight, CircleHelp, Clock3, Database, FileSpreadsheet,
   FileText, Gauge, KeyRound, LayoutDashboard, Loader2, LogOut, Menu, Play,
-  RefreshCw, ShieldCheck, Sparkles, TrendingUp, UploadCloud, X
+  RefreshCw, ShieldCheck, Sparkles, TrendingUp, UploadCloud, X, Target, SlidersHorizontal
 } from "lucide-react";
 import ForecastChart from "@/components/ForecastChart";
 import Forecast3D from "@/components/Forecast3D";
 import UploadZone from "@/components/UploadZone";
 import ExecutiveReport from "@/components/ExecutiveReport";
-import { uploadCSV, trainModel, predict, getMe, getBillingStatus } from "@/lib/api";
-import type { PredictPoint, UploadResponse, BillingStatusResponse } from "@/lib/api";
+import AccuracyCenter from "@/components/AccuracyCenter";
+import ScenarioSimulator from "@/components/ScenarioSimulator";
+import InsightCenter from "@/components/InsightCenter";
+import { uploadCSV, trainModel, predict, getMe, getBillingStatus, getAccuracy, getInsights } from "@/lib/api";
+import type { PredictPoint, UploadResponse, BillingStatusResponse, AccuracyResponse, InsightsResponse } from "@/lib/api";
 
 const RECURRENTE_CHECKOUT_URL =
   process.env.NEXT_PUBLIC_RECURRENTE_CHECKOUT_URL ||
@@ -25,6 +28,9 @@ const navigation = [
   { id: "overview", label: "Resumen general", icon: LayoutDashboard },
   { id: "documents", label: "Centro documental", icon: FileSpreadsheet },
   { id: "forecasts", label: "Pronósticos", icon: TrendingUp },
+  { id: "accuracy", label: "Centro de precisión", icon: Target },
+  { id: "scenarios", label: "Simulador", icon: SlidersHorizontal },
+  { id: "alerts", label: "Señales y alertas", icon: Bell },
   { id: "model", label: "Modelo analítico", icon: Gauge },
 ];
 const formatNumber = (value: number) => value.toLocaleString("es-GT", { maximumFractionDigits: 0 });
@@ -37,6 +43,8 @@ export default function DashboardPage() {
   const [forecast, setForecast] = useState<PredictPoint[]>([]);
   const [workspace, setWorkspace] = useState<any>(null);
   const [billing, setBilling] = useState<BillingStatusResponse | null>(null);
+  const [accuracy, setAccuracy] = useState<AccuracyResponse | null>(null);
+  const [insights, setInsights] = useState<InsightsResponse | null>(null);
   const [uploadSummary, setUploadSummary] = useState<UploadResponse | null>(null);
   const [loadingTrain, setLoadingTrain] = useState(false);
   const [loadingPredict, setLoadingPredict] = useState(false);
@@ -53,6 +61,12 @@ export default function DashboardPage() {
     black: { accent: "#f1f5f9", soft: "rgba(241,245,249,.1)", bg: "#030405" },
   }[theme];
 
+  const loadAnalytics = async (key: string) => {
+    const [accuracyResult, insightsResult] = await Promise.allSettled([getAccuracy(key), getInsights(key)]);
+    if (accuracyResult.status === "fulfilled") setAccuracy(accuracyResult.value);
+    if (insightsResult.status === "fulfilled") setInsights(insightsResult.value);
+  };
+
   useEffect(() => {
     const key = localStorage.getItem("fp_api_key");
     const name = localStorage.getItem("fp_tenant_name") || "Empresa";
@@ -62,6 +76,7 @@ export default function DashboardPage() {
     getMe(key).then((data) => {
       setWorkspace(data);
       setReady(true);
+      void loadAnalytics(key);
     }).catch(async () => {
       // Preserve the API key when the trial expires so the landing page can
       // still identify the company and show the Recurrente checkout option.
@@ -112,6 +127,7 @@ export default function DashboardPage() {
       ].filter(Boolean);
       setStatus(quality.join(" "));
       await refreshWorkspace();
+      await loadAnalytics(apiKey);
     } catch (uploadError: any) {
       setStatus("");
       setError(uploadError?.message || "No se pudo procesar el documento.");
@@ -124,7 +140,8 @@ export default function DashboardPage() {
     try {
       await trainModel(apiKey);
       await refreshWorkspace();
-      setStatus("Modelo entrenado correctamente. Ya puedes generar un pronóstico.");
+      await loadAnalytics(apiKey);
+      setStatus("Modelo entrenado y validación temporal calculada con Holt-Winters.");
     } catch (e: any) { setError(e.message || "No se pudo entrenar el modelo."); setStatus(""); }
     finally { setLoadingTrain(false); }
   };
@@ -134,6 +151,7 @@ export default function DashboardPage() {
     try {
       const result = await predict(apiKey, days);
       setForecast(result.forecast || []);
+      await loadAnalytics(apiKey);
       setActiveSection("forecasts");
       setStatus("Pronóstico de " + days + " días generado.");
     } catch (e: any) { setError(e.message || "No se pudo generar el pronóstico."); setStatus(""); }
@@ -162,8 +180,8 @@ export default function DashboardPage() {
   const sidebar = (
     <aside className="flex h-full w-[258px] flex-col border-r border-white/[0.07] bg-[#0b0d12] px-5 py-6">
       <div className="mb-10 flex items-center gap-3 px-1">
-        <img src="/icons/forecastpro.svg" alt="ForecastPro" className="h-10 w-10 rounded-xl shadow-lg shadow-red-950/40" />
-        <div><p className="text-[15px] font-bold tracking-wide text-white">FORECAST<span className="text-red-400">PRO</span></p><p className="text-[9px] font-semibold uppercase tracking-[0.25em] text-slate-500">Executive Intelligence</p></div>
+        <img src="/icons/forecastrevelion.svg" alt="ForecastRevelion" className="h-10 w-10 rounded-xl shadow-lg shadow-red-950/40" />
+        <div><p className="text-[15px] font-bold tracking-wide text-white">FORECAST<span className="text-red-400">REVELION</span></p><p className="text-[9px] font-semibold uppercase tracking-[0.25em] text-slate-500">Executive Intelligence</p></div>
       </div>
       <p className="mb-3 px-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-600">Workspace</p>
       <nav className="space-y-1">
@@ -231,7 +249,7 @@ export default function DashboardPage() {
                     <p className="mt-1 text-xs leading-5 text-slate-400">
                       {billing.trial_ends_at
                         ? "Tu período termina el " + new Date(billing.trial_ends_at).toLocaleString("es-GT", { dateStyle: "medium", timeStyle: "short" }) + "."
-                        : "Disfruta todas las herramientas de ForecastPro durante tu prueba."}
+                        : "Disfruta todas las herramientas de ForecastRevelion durante tu prueba."}
                       {" "}No se realizará ningún cobro automático al terminar.
                     </p>
                   </div>
@@ -261,7 +279,7 @@ export default function DashboardPage() {
 
             <section id="documents" className="scroll-mt-24 grid gap-5 xl:grid-cols-[1.2fr_.8fr]">
               <div className="rounded-2xl border border-white/[0.08] bg-[#11141b] p-5 sm:p-6">
-                <div className="mb-5 flex flex-wrap items-start justify-between gap-3"><div><div className="flex items-center gap-2 text-red-300"><UploadCloud className="h-4 w-4" /><span className="text-[10px] font-bold uppercase tracking-[0.2em]">Document intelligence</span></div><h2 className="mt-2 text-lg font-semibold text-white">Centro de importación</h2><p className="mt-1 text-xs text-slate-500">Carga el reporte de tu empresa. ForecastPro buscará tablas y reconocerá los campos de fecha y ventas.</p></div><span className="rounded-lg border border-emerald-500/20 bg-emerald-500/[0.07] px-2.5 py-1.5 text-[10px] font-medium text-emerald-300">15 MB máx.</span></div>
+                <div className="mb-5 flex flex-wrap items-start justify-between gap-3"><div><div className="flex items-center gap-2 text-red-300"><UploadCloud className="h-4 w-4" /><span className="text-[10px] font-bold uppercase tracking-[0.2em]">Document intelligence</span></div><h2 className="mt-2 text-lg font-semibold text-white">Centro de importación</h2><p className="mt-1 text-xs text-slate-500">Carga el reporte de tu empresa. ForecastRevelion buscará tablas y reconocerá los campos de fecha y ventas.</p></div><span className="rounded-lg border border-emerald-500/20 bg-emerald-500/[0.07] px-2.5 py-1.5 text-[10px] font-medium text-emerald-300">15 MB máx.</span></div>
                 <UploadZone onUpload={handleUpload} />
                 <div className="mt-4 flex flex-wrap gap-2">
                   <span className="flex items-center gap-1.5 rounded-lg border border-white/[0.07] bg-[#0b0e13] px-2.5 py-2 text-[10px] text-slate-400"><FileText className="h-3.5 w-3.5 text-red-400" /> PDF con tabla digital</span>
@@ -291,16 +309,31 @@ export default function DashboardPage() {
             </section>
 
             <section id="forecasts" className="scroll-mt-24">
-              <div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">Forecast analytics</p><h2 className="mt-1 text-lg font-semibold text-white">Proyección de demanda y ventas</h2></div>{forecast.length > 0 && <div className="flex flex-wrap items-center gap-3"><span className="text-[10px] text-slate-500">Horizonte: {days} días · {forecast.length} puntos</span><ExecutiveReport tenantName={tenantName} data={forecast} horizon={days} rowsAnalyzed={rowsAnalyzed} /></div>}</div>
+              <div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">Forecast analytics</p><h2 className="mt-1 text-lg font-semibold text-white">Proyección de demanda y ventas</h2></div>{forecast.length > 0 && <div className="flex flex-wrap items-center gap-3"><span className="text-[10px] text-slate-500">Horizonte: {days} días · {forecast.length} puntos</span><ExecutiveReport tenantName={tenantName} data={forecast} horizon={days} rowsAnalyzed={rowsAnalyzed} accuracy={accuracy} /></div>}</div>
               {forecast.length > 0 ? <div className="grid gap-5 xl:grid-cols-[1.5fr_.8fr]"><div className="rounded-2xl border border-white/[0.08] bg-[#11141b] p-4 sm:p-6"><div className="mb-3 flex items-center justify-between"><div><h3 className="text-sm font-semibold text-white">Serie proyectada</h3><p className="mt-1 text-[10px] text-slate-500">Estimación central y bandas heurísticas de variación</p></div><TrendingUp className="h-4 w-4 text-red-400" /></div><ForecastChart data={forecast} /></div><div className="rounded-2xl border border-white/[0.08] bg-[#11141b] p-4 sm:p-5"><div className="mb-3"><h3 className="text-sm font-semibold text-white">Exploración 3D</h3><p className="mt-1 text-[10px] text-slate-500">Vista interactiva de la proyección</p></div><Forecast3D data={forecast} /></div></div> : <div className="flex min-h-[250px] flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 bg-[#11141b] px-6 text-center"><div className="mb-4 rounded-2xl bg-red-500/[0.08] p-4 text-red-400"><BarChart3 className="h-7 w-7" /></div><h3 className="text-sm font-semibold text-white">Aún no hay una proyección</h3><p className="mt-2 max-w-sm text-xs leading-5 text-slate-500">Carga un documento, verifica las tablas detectadas, entrena el modelo y genera tu primer pronóstico.</p></div>}
               {forecast.length > 0 && <div className="mt-5 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#11141b]"><div className="border-b border-white/[0.07] px-5 py-4"><h3 className="text-sm font-semibold text-white">Detalle del pronóstico</h3></div><div className="max-h-72 overflow-auto"><table className="w-full min-w-[520px] text-left text-xs"><thead className="sticky top-0 bg-[#151922] text-[10px] uppercase tracking-wider text-slate-500"><tr><th className="px-5 py-3">Fecha</th><th className="px-5 py-3">Proyección</th><th className="px-5 py-3">Rango inferior</th><th className="px-5 py-3">Rango superior</th></tr></thead><tbody>{forecast.slice(0, 60).map((point) => <tr key={point.ds} className="border-t border-white/[0.05] text-slate-300"><td className="px-5 py-3">{point.ds}</td><td className="px-5 py-3 font-semibold text-white">{formatNumber(point.yhat)}</td><td className="px-5 py-3 text-slate-500">{formatNumber(point.yhat_lower)}</td><td className="px-5 py-3 text-slate-500">{formatNumber(point.yhat_upper)}</td></tr>)}</tbody></table></div></div>}
+            </section>
+
+            <section id="accuracy" className="scroll-mt-24 space-y-4">
+              <div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">Model performance</p><h2 className="mt-1 text-lg font-semibold text-white">Centro de precisión</h2><p className="mt-1 text-xs text-slate-500">Validación histórica y resultados medidos contra ventas posteriores.</p></div>
+              <AccuracyCenter data={accuracy} />
+            </section>
+
+            <section id="scenarios" className="scroll-mt-24 space-y-4">
+              <div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">What-if planning</p><h2 className="mt-1 text-lg font-semibold text-white">Simulador de escenarios</h2><p className="mt-1 text-xs text-slate-500">Modifica supuestos de negocio sin introducir otro algoritmo.</p></div>
+              <ScenarioSimulator data={forecast} />
+            </section>
+
+            <section id="alerts" className="scroll-mt-24 space-y-4">
+              <div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">Signal intelligence</p><h2 className="mt-1 text-lg font-semibold text-white">Señales y alertas</h2></div>
+              <InsightCenter data={insights} />
             </section>
 
             <section id="model" className="scroll-mt-24 grid gap-5 lg:grid-cols-2">
               <div className="rounded-2xl border border-white/[0.08] bg-[#11141b] p-5"><div className="flex items-center gap-2"><Gauge className="h-4 w-4 text-red-400" /><h3 className="text-sm font-semibold text-white">Modelo analítico</h3></div><div className="mt-4 space-y-3"><div className="flex items-center justify-between border-b border-white/[0.06] pb-3"><span className="text-xs text-slate-500">Motor</span><span className="text-xs text-slate-200">Holt-Winters</span></div><div className="flex items-center justify-between border-b border-white/[0.06] pb-3"><span className="text-xs text-slate-500">Estado</span><span className={modelReady ? "text-xs text-emerald-400" : "text-xs text-amber-300"}>{modelReady ? "Entrenado" : "Sin entrenar"}</span></div><div className="flex items-center justify-between"><span className="text-xs text-slate-500">Datos históricos</span><span className="text-xs text-slate-200">{rowsAnalyzed === null ? "Sin carga" : formatNumber(rowsAnalyzed) + " días"}</span></div></div></div>
               <div className="rounded-2xl border border-white/[0.08] bg-[#11141b] p-5"><div className="flex items-center gap-2"><KeyRound className="h-4 w-4 text-red-400" /><h3 className="text-sm font-semibold text-white">Acceso de empresa</h3></div><p className="mt-2 text-[11px] leading-5 text-slate-500">La clave se mantiene en este navegador para autenticar las solicitudes de tu espacio.</p><div className="mt-4 flex items-center justify-between rounded-xl border border-white/[0.07] bg-[#0c0f14] p-3"><span className="font-mono text-[11px] text-slate-400">{apiKey.slice(0, 10)}••••••••••</span><span className="flex items-center gap-1.5 text-[10px] text-emerald-400"><ShieldCheck className="h-3.5 w-3.5" /> Activa</span></div></div>
             </section>
-            <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.07] py-5 text-[10px] text-slate-600"><span>ForecastPro LATAM · Executive Intelligence</span><span className="flex items-center gap-3"><span className="flex items-center gap-1"><Clock3 className="h-3 w-3" /> Datos persistentes</span><span className="flex items-center gap-1"><CircleHelp className="h-3 w-3" /> Soporte técnico</span></span></footer>
+            <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.07] py-5 text-[10px] text-slate-600"><span>ForecastRevelion · Business Forecasting & Intelligence</span><span className="flex items-center gap-3"><span className="flex items-center gap-1"><Clock3 className="h-3 w-3" /> Datos persistentes</span><span className="flex items-center gap-1"><CircleHelp className="h-3 w-3" /> Soporte técnico</span></span></footer>
           </div>
         </main>
       </div>
