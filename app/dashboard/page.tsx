@@ -13,8 +13,12 @@ import ForecastChart from "@/components/ForecastChart";
 import Forecast3D from "@/components/Forecast3D";
 import UploadZone from "@/components/UploadZone";
 import ExecutiveReport from "@/components/ExecutiveReport";
-import { uploadCSV, trainModel, predict, getMe } from "@/lib/api";
-import type { PredictPoint, UploadResponse } from "@/lib/api";
+import { uploadCSV, trainModel, predict, getMe, getBillingStatus } from "@/lib/api";
+import type { PredictPoint, UploadResponse, BillingStatusResponse } from "@/lib/api";
+
+const RECURRENTE_CHECKOUT_URL =
+  process.env.NEXT_PUBLIC_RECURRENTE_CHECKOUT_URL ||
+  "https://app.recurrente.com/s/willy-salan/forescast_pro";
 
 type ThemeName = "red" | "gray" | "black";
 const navigation = [
@@ -32,6 +36,7 @@ export default function DashboardPage() {
   const [days, setDays] = useState(30);
   const [forecast, setForecast] = useState<PredictPoint[]>([]);
   const [workspace, setWorkspace] = useState<any>(null);
+  const [billing, setBilling] = useState<BillingStatusResponse | null>(null);
   const [uploadSummary, setUploadSummary] = useState<UploadResponse | null>(null);
   const [loadingTrain, setLoadingTrain] = useState(false);
   const [loadingPredict, setLoadingPredict] = useState(false);
@@ -54,10 +59,32 @@ export default function DashboardPage() {
     if (!key) { router.replace("/"); return; }
     setApiKey(key);
     setTenantName(name);
-    getMe(key).then((data) => { setWorkspace(data); setReady(true); }).catch(() => {
+    getMe(key).then((data) => {
+      setWorkspace(data);
+      setReady(true);
+    }).catch(async () => {
+      // Preserve the API key when the trial expires so the landing page can
+      // still identify the company and show the Recurrente checkout option.
+      const billingState = await getBillingStatus(key).catch(() => null);
+      if (billingState && !billingState.active) {
+        router.replace("/");
+        return;
+      }
       localStorage.removeItem("fp_api_key");
       router.replace("/");
     });
+
+    const refreshBilling = () => {
+      getBillingStatus(key).then((snapshot) => {
+        setBilling(snapshot);
+        if (snapshot.status === "expired" && !snapshot.active) {
+          router.replace("/");
+        }
+      }).catch(() => {});
+    };
+    refreshBilling();
+    const billingTimer = window.setInterval(refreshBilling, 60_000);
+    return () => window.clearInterval(billingTimer);
   }, [router]);
 
   const refreshWorkspace = async () => {
@@ -186,6 +213,39 @@ export default function DashboardPage() {
           </header>
 
           <div className="mx-auto max-w-[1500px] space-y-6 px-4 py-7 sm:px-7">
+            {billing?.status === "trialing" && billing.active && (
+              <section
+                aria-live="polite"
+                className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-400/20 bg-amber-400/[0.06] p-4 sm:p-5"
+              >
+                <div className="flex min-w-0 items-start gap-3">
+                  <div className="rounded-xl bg-amber-400/10 p-2.5 text-amber-300">
+                    <Clock3 className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-amber-100">
+                      {billing.trial_days_remaining === 1
+                        ? "Te queda 1 día de prueba gratuita"
+                        : "Te quedan " + (billing.trial_days_remaining ?? 0) + " días de prueba gratuita"}
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-slate-400">
+                      {billing.trial_ends_at
+                        ? "Tu período termina el " + new Date(billing.trial_ends_at).toLocaleString("es-GT", { dateStyle: "medium", timeStyle: "short" }) + "."
+                        : "Disfruta todas las herramientas de ForecastPro durante tu prueba."}
+                      {" "}No se realizará ningún cobro automático al terminar.
+                    </p>
+                  </div>
+                </div>
+                <a
+                  href={RECURRENTE_CHECKOUT_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-xl bg-red-500 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-red-400"
+                >
+                  Contratar Q299 / mes <ArrowUpRight className="h-3.5 w-3.5" />
+                </a>
+              </section>
+            )}
             <section id="overview" className="scroll-mt-24">
               <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
                 <div><div className="mb-2 inline-flex items-center gap-2 rounded-full border border-red-500/20 bg-red-500/[0.08] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-red-300"><Sparkles className="h-3 w-3" /> Intelligence workspace</div><h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">Resumen ejecutivo</h1><p className="mt-1.5 text-sm text-slate-500">Visión de datos, rendimiento y proyecciones de {tenantName}.</p></div>
