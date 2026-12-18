@@ -2,7 +2,7 @@ name: ForecastPro Frontend CI
 
 on:
   push:
-    branches: [main, audit/enterprise-hardening, design/executive-intelligence, feature/recurrente-checkout]
+    branches: [main, audit/enterprise-hardening, design/executive-intelligence, feature/recurrente-checkout, feature/free-trial-5-days]
   pull_request:
     branches: [main]
 

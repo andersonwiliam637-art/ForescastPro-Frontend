@@ -20,6 +20,7 @@ export default function HomePage() {
   const [restoring, setRestoring] = useState(true);
   const [error, setError] = useState("");
   const [paymentMessage, setPaymentMessage] = useState("");
+  const [billingStatus, setBillingStatus] = useState("");
   const [apiKey, setApiKey] = useState("");
 
   useEffect(() => {
@@ -38,10 +39,13 @@ export default function HomePage() {
           router.replace("/dashboard");
           return;
         }
+        setBillingStatus(billing.status);
         setPaymentMessage(
-          billing.status === "past_due"
-            ? "Recurrente está intentando procesar tu renovación. Tu acceso conserva el período de gracia indicado."
-            : "Tu cuenta sigue pendiente de confirmación. Completa el checkout con el mismo correo y vuelve a verificar."
+          billing.status === "expired"
+            ? "Tus 5 días de prueba terminaron. Contrata el plan mensual para recuperar el acceso."
+            : billing.status === "past_due"
+              ? "Recurrente está intentando procesar tu renovación. Tu acceso conserva el período de gracia indicado."
+              : "Tu cuenta sigue pendiente de confirmación. Completa el checkout con el mismo correo y vuelve a verificar."
         );
       })
       .catch(() => {
@@ -69,7 +73,7 @@ export default function HomePage() {
       window.localStorage.setItem("fp_api_key", res.api_key);
       window.localStorage.setItem("fp_tenant_name", res.name || name.trim());
       window.localStorage.setItem("fp_tenant_email", email.trim().toLowerCase());
-      setPaymentMessage("Registro creado. Ahora completa la suscripción mensual; el acceso se habilitará cuando Recurrente confirme el primer cobro.");
+      router.replace("/dashboard");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "No se pudo crear el registro.");
     } finally {
@@ -87,10 +91,13 @@ export default function HomePage() {
         router.push("/dashboard");
         return;
       }
+      setBillingStatus(billing.status);
       setPaymentMessage(
-        billing.status === "past_due"
-          ? "El pago está en recuperación. Recurrente puede volver a intentarlo; consulta nuevamente más tarde."
-          : "Todavía no recibimos la confirmación de Recurrente. Asegúrate de haber pagado con el mismo correo y vuelve a comprobar."
+        billing.status === "expired"
+          ? "Tus 5 días de prueba terminaron. Contrata el plan mensual para recuperar el acceso."
+          : billing.status === "past_due"
+            ? "El pago está en recuperación. Recurrente puede volver a intentarlo; consulta nuevamente más tarde."
+            : "Todavía no recibimos la confirmación de Recurrente. Asegúrate de haber pagado con el mismo correo y vuelve a comprobar."
       );
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "No se pudo verificar el pago.");
@@ -176,7 +183,7 @@ export default function HomePage() {
               <>
                 <h2 className="text-xl font-semibold text-white mb-1">Crear cuenta</h2>
                 <p className="text-sm text-slate-400 mb-6">
-                  Registra tu empresa y después activa la suscripción mensual.
+                  Crea tu cuenta y disfruta 5 días de acceso completo. No necesitas tarjeta.
                 </p>
                 <form onSubmit={handleCreate} className="space-y-4">
                   <div>
@@ -214,7 +221,7 @@ export default function HomePage() {
                     disabled={loading}
                     className="w-full flex items-center justify-center gap-2 py-3 rounded-lg bg-gradient-to-r from-red-500 to-red-600 text-slate-950 font-semibold hover:opacity-90 transition disabled:opacity-60"
                   >
-                    {loading ? "Creando registro..." : "Crear cuenta y continuar"}
+                    {loading ? "Creando cuenta..." : "Comenzar prueba gratuita de 5 días"}
                     {!loading && <ArrowRight className="w-4 h-4" />}
                   </button>
                 </form>
@@ -225,13 +232,15 @@ export default function HomePage() {
                   <CreditCard className="w-7 h-7 text-red-400" />
                 </div>
                 <h2 className="text-xl font-semibold text-white mb-2">
-                  Activa tu suscripción
+                  {billingStatus === "expired" ? "Tu prueba gratuita terminó" : "Activa tu suscripción"}
                 </h2>
                 <p className="text-sm text-slate-300 mb-1">
                   {name || "Tu empresa"} · Q299 al mes
                 </p>
                 <p className="text-sm text-slate-400 mb-5">
-                  Completa el checkout con <strong className="text-white">{email}</strong>.
+                  {billingStatus === "expired"
+                    ? "Tus 5 días de acceso gratuito finalizaron. Contrata el plan mensual para volver a utilizar ForecastPro."
+                    : <>Completa el checkout con <strong className="text-white">{email}</strong>.</>}
                   Recurrente gestionará los cobros de renovación según la frecuencia mensual configurada en el producto.
                 </p>
                 <a
@@ -259,7 +268,7 @@ export default function HomePage() {
                 )}
                 {error && <p className="text-sm text-rose-400 mt-3">{error}</p>}
                 <p className="text-xs text-slate-500 mt-5">
-                  El acceso se habilita únicamente cuando el servidor recibe y valida la confirmación del pago. No cierres esta pestaña hasta terminar el proceso.
+                  El acceso de suscripción se habilita únicamente cuando el servidor valida el pago de Recurrente. La prueba gratuita no genera cobros ni se renueva automáticamente.
                 </p>
               </div>
             )}
