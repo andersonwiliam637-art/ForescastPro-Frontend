@@ -45,7 +45,7 @@ export default function HomePage() {
         ? "Tu prueba gratuita terminó. Puedes contratar el plan para recuperar el acceso."
         : "La cuenta existe, pero su suscripción requiere atención.");
     }).catch(() => {
-      setNotice("No se pudo restaurar la sesión. Inicia sesión con tu correo y contraseña.");
+      setCredential(""); setNotice("No se pudo restaurar la sesión. Conservamos los datos guardados; inicia sesión nuevamente.");
       setMode("login");
     }).finally(() => setRestoring(false));
   }, [router]);
