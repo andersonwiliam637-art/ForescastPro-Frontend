@@ -31,6 +31,19 @@ const authHeaders = (credential: string, extra: HeadersInit = {}): HeadersInit =
     ? { ...extra, Authorization: `Bearer ${credential}` }
     : { ...extra, "X-API-Key": credential };
 
+export class ApiRequestError extends Error {
+  constructor(message: string, public readonly status: number) {
+    super(`HTTP ${status}: ${message}`);
+    this.name = "ApiRequestError";
+  }
+}
+
+async function parseApiResponse<T>(response: Response, fallback: string): Promise<T> {
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new ApiRequestError(payload?.detail || fallback, response.status);
+  return payload as T;
+}
+
 async function authRequest<T>(path: string, body: unknown): Promise<T> {
   let response: Response;
   try {
@@ -44,9 +57,7 @@ async function authRequest<T>(path: string, body: unknown): Promise<T> {
   } catch {
     throw new Error("No se pudo conectar con ForecastRevelion. Comprueba tu conexión y vuelve a intentar.");
   }
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(result.detail || "No se pudo completar la solicitud.");
-  return result as T;
+  return parseApiResponse<T>(response, "No se pudo completar la solicitud.");
 }
 
 export const registerAccount = (name: string, email: string, password: string) =>
@@ -128,9 +139,12 @@ export interface UploadResponse {
 }
 
 export interface PredictResponse {
+  tenant_id: string;
   forecast: PredictPoint[];
   days: number;
-  tenant?: string;
+  generated_at: string;
+  forecast_run_id?: string;
+  engine: string;
 }
 
 export async function createTenant(name: string, email: string): Promise<TenantCreateResponse> {
@@ -139,11 +153,7 @@ export async function createTenant(name: string, email: string): Promise<TenantC
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ name, email }),
   });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.detail || "Error al crear tenant");
-  }
-  return res.json();
+  return parseApiResponse<TenantCreateResponse>(res, "Error al crear tenant");
 }
 
 
@@ -152,11 +162,7 @@ export async function getBillingStatus(apiKey: string): Promise<BillingStatusRes
     headers: authHeaders(apiKey),
     cache: "no-store",
   });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.detail || "No se pudo verificar el estado del pago");
-  }
-  return res.json();
+  return parseApiResponse<BillingStatusResponse>(res, "No se pudo verificar el estado del pago");
 }
 
 export async function uploadCSV(apiKey: string, file: File): Promise<UploadResponse> {
@@ -167,48 +173,60 @@ export async function uploadCSV(apiKey: string, file: File): Promise<UploadRespo
     headers: authHeaders(apiKey),
     body: form,
   });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.detail || "Error al subir archivo");
-  }
-  return res.json();
+  return parseApiResponse<UploadResponse>(res, "Error al subir archivo");
 }
 
-export async function trainModel(apiKey: string): Promise<{ message: string; status?: string }> {
+export interface TrainResponse {
+  tenant_id: string;
+  status: string;
+  message: string;
+  rows_trained: number;
+  engine: string;
+  last_trained_at: string;
+  validation: AccuracyResponse["validation"];
+}
+
+export async function trainModel(apiKey: string): Promise<TrainResponse> {
   const res = await fetch(`${API_BASE}/train`, {
     method: "POST",
     headers: authHeaders(apiKey),
+    cache: "no-store",
   });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.detail || "Error al entrenar modelo");
-  }
-  return res.json();
+  return parseApiResponse<TrainResponse>(res, "Error al entrenar modelo");
 }
 
 export async function predict(apiKey: string, days: number = 30): Promise<PredictResponse> {
   const res = await fetch(`${API_BASE}/predict?days=${days}`, {
     headers: authHeaders(apiKey),
   });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.detail || "Error al generar forecast");
-  }
-  return res.json();
+  return parseApiResponse<PredictResponse>(res, "Error al generar forecast");
 }
 
 export async function getMe(apiKey: string): Promise<any> {
   const res = await fetch(`${API_BASE}/me`, {
     headers: authHeaders(apiKey),
   });
-  if (!res.ok) throw new Error("API Key inválida");
-  return res.json();
+  return parseApiResponse<Record<string, unknown>>(res, "No se pudo validar la sesión de empresa");
+}
+
+export interface HealthResponse {
+  status: string;
+  database: string;
+  service: string;
+  version: string;
+  engine: string;
+  timestamp: string;
+}
+
+export async function getHealth(): Promise<HealthResponse> {
+  const res = await fetch(`${API_BASE}/health`, { cache: "no-store" });
+  return parseApiResponse<HealthResponse>(res, "No se pudo consultar la salud del backend");
 }
 
 export async function healthCheck(): Promise<boolean> {
   try {
-    const res = await fetch(`${API_BASE}/health`);
-    return res.ok;
+    const health = await getHealth();
+    return health.status === "ok" && health.database === "connected";
   } catch {
     return false;
   }
@@ -256,14 +274,12 @@ export async function getAccuracy(apiKey: string): Promise<AccuracyResponse> {
   const res = await fetch(`${API_BASE}/accuracy`, {
     headers: authHeaders(apiKey), cache: "no-store",
   });
-  if (!res.ok) throw new Error("No se pudo consultar la precisión del pronóstico.");
-  return res.json();
+  return parseApiResponse<AccuracyResponse>(res, "No se pudo consultar la precisión del pronóstico.");
 }
 
 export async function getInsights(apiKey: string): Promise<InsightsResponse> {
   const res = await fetch(`${API_BASE}/insights`, {
     headers: authHeaders(apiKey), cache: "no-store",
   });
-  if (!res.ok) throw new Error("No se pudieron consultar las señales analíticas.");
-  return res.json();
+  return parseApiResponse<InsightsResponse>(res, "No se pudieron consultar las señales analíticas.");
 }
