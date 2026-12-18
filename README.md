@@ -1,6 +1,6 @@
 # ForecastRevelion – Business Forecasting & Intelligence
 
-Frontend Next.js 16 + React 19 + TypeScript + Tailwind + Framer Motion + React Three Fiber 9 + Drei 10 + Recharts 3.
+Frontend Next.js 16.5 + React 19 + TypeScript + Tailwind + Framer Motion + React Three Fiber 9 + Drei 10 + Recharts 3.
 
 ## Capacidades de la plataforma
 

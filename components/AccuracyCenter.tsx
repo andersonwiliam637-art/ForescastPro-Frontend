@@ -29,6 +29,7 @@ function MetricGroup({ title, metric, empty }: { title: string; metric: Accuracy
 }
 
 export default function AccuracyCenter({ data }: { data: AccuracyResponse | null }) {
+  if (!data) return <p className="rounded-xl border border-dashed border-white/10 p-5 text-xs leading-6 text-slate-500">No se pudieron consultar las métricas analíticas. Verifica que la API de ForecastRevelion esté actualizada y disponible.</p>;
   return <div className="space-y-4">
     <div className="grid gap-4 xl:grid-cols-2">
       <MetricGroup title="Backtesting temporal" metric={data?.validation ?? null}

@@ -5,7 +5,7 @@ export default function InsightCenter({ data }: { data: InsightsResponse | null 
   const alerts = data?.alerts ?? [];
   return <div className="rounded-2xl border border-white/[0.08] bg-[#11141b] p-5 sm:p-6">
     <div className="mb-4 flex items-center justify-between gap-3"><div><h3 className="text-sm font-semibold text-white">Señales sobre ventas reales</h3><p className="mt-1 text-[11px] text-slate-500">Detección estadística basada en reglas, no otro motor de pronóstico.</p></div><Activity className="h-4 w-4 text-red-400" /></div>
-    {!alerts.length ? <p className="rounded-xl border border-dashed border-white/10 p-5 text-xs leading-6 text-slate-500">{data?.reason || "No se detectaron alertas con los umbrales actuales. Las señales se actualizarán al cargar datos nuevos."}</p> :
+    {!alerts.length ? <p className="rounded-xl border border-dashed border-white/10 p-5 text-xs leading-6 text-slate-500">{!data ? "No se pudieron consultar las señales analíticas. Verifica que el backend esté actualizado y disponible." : data.reason || "No se detectaron alertas con los umbrales actuales. Las señales se actualizarán al cargar datos nuevos."}</p> :
       <div className="space-y-3">{alerts.map((alert) => <article key={alert.id} className="flex gap-3 rounded-xl border border-white/[0.07] bg-[#0c0f14] p-4">
         <div className={"mt-0.5 rounded-lg p-2 " + (alert.severity === "high" ? "bg-rose-500/10 text-rose-300" : "bg-amber-400/10 text-amber-200")}>
           {alert.type === "anomaly" ? <AlertTriangle className="h-4 w-4" /> : alert.value_pct != null && alert.value_pct < 0 ? <TrendingDown className="h-4 w-4" /> : <TrendingUp className="h-4 w-4" />}
