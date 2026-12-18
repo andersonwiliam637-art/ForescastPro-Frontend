@@ -1,8 +1,8 @@
-name: ForecastPro Frontend CI
+name: ForecastRevelion Frontend CI
 
 on:
   push:
-    branches: [main, audit/enterprise-hardening, design/executive-intelligence, feature/recurrente-checkout, feature/free-trial-5-days]
+    branches: [main, audit/enterprise-hardening, design/executive-intelligence, feature/recurrente-checkout, feature/free-trial-5-days, feature/forecastrevelion-evolution]
   pull_request:
     branches: [main]
 
@@ -13,8 +13,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: Install dependencies
-        run: npm install
+        run: npm ci
+      - name: TypeScript validation
+        run: npm run typecheck
       - name: Build Next.js application
         run: npm run build

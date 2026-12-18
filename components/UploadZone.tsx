@@ -37,7 +37,7 @@ export default function UploadZone({ onUpload, disabled }: Props) {
         {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : done ? <CheckCircle2 className="h-6 w-6" /> : <UploadCloud className="h-6 w-6" />}
       </div>
       <p className="text-sm font-semibold text-white">{loading ? "Analizando documento..." : done ? "Documento procesado" : "Arrastra tu documento o selecciónalo"}</p>
-      <p className="mx-auto mt-1.5 max-w-md text-[11px] leading-5 text-slate-500">ForecastPro buscará tablas y asociará automáticamente columnas de fecha y ventas aunque los encabezados cambien.</p>
+      <p className="mx-auto mt-1.5 max-w-md text-[11px] leading-5 text-slate-500">ForecastRevelion buscará tablas y asociará automáticamente columnas de fecha y ventas aunque los encabezados cambien.</p>
       <div className="mt-4 flex flex-wrap justify-center gap-2">{["PDF", "XLSX", "XLS", "CSV"].map((format) => <span key={format} className="rounded-md border border-white/10 bg-white/[0.035] px-2.5 py-1 text-[9px] font-bold tracking-wider text-slate-400">{format}</span>)}</div>
     </div>
     {error && <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-2 text-[11px] text-rose-400">{error}</motion.p>}

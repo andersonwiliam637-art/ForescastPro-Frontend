@@ -1,8 +1,8 @@
-# ForecastPro LATAM – Dashboard Comercial de Lujo
+# ForecastRevelion – Business Forecasting & Intelligence
 
-Frontend Next.js 14 + TypeScript + Tailwind + Framer Motion + React Three Fiber.
+Frontend Next.js 16.5 + React 19 + TypeScript + Tailwind + Framer Motion + React Three Fiber 9 + Drei 10 + Recharts 3.
 
-## Características actuales del MVP
+## Capacidades de la plataforma
 
 - Tema gris oscuro + azul perla con destellos
 - Glassmorphism y animaciones fluidas
@@ -21,7 +21,7 @@ Frontend Next.js 14 + TypeScript + Tailwind + Framer Motion + React Three Fiber.
 ## Desarrollo local
 
 ```bash
-cd ForecastPro-Frontend
+cd ForescastPro-Frontend
 npm install
 npm run dev
 ```
@@ -64,3 +64,13 @@ lib/api.ts          → Cliente de la API
 - Diseño pensado para vender a PyMEs LATAM.
 - El 3D es el “wow”; el flujo CSV/Excel → Train → Predict es lo que cierra la venta.
 - Free tier de Vercel es suficiente para el MVP.
+
+
+## Analítica y medición
+
+- Motor único de pronóstico: Holt-Winters.
+- Backtesting temporal rolling-origin con WAPE, MAE y sesgo.
+- Historial de proyecciones para medir resultados contra ventas reales posteriores.
+- Simulador de escenarios basado en supuestos modificables; no entrena otro algoritmo.
+- Alertas descriptivas de anomalías y cambios semanales mediante reglas robustas.
+- Los resultados históricos de precisión solo se muestran cuando existe evidencia fuera de muestra.

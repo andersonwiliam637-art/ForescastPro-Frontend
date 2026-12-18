@@ -3,21 +3,21 @@ import PwaInstall from "./PwaInstall";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "ForecastPro LATAM | Dashboard Predictivo de Ventas",
+  title: "ForecastRevelion | Business Forecasting & Intelligence",
   description:
-    "SaaS de forecasting de ventas con IA para Latinoamérica. Predicciones precisas, multi-tenant y listo para PyMEs.",
+    "Plataforma de pronóstico empresarial con Holt-Winters, backtesting temporal y analítica explicable para Latinoamérica.",
   keywords: ["forecasting", "ventas", "IA", "LATAM", "Guatemala", "Holt-Winters"],
   manifest: "/manifest.json",
   icons: {
     icon: [
-      { url: "/icons/forecastpro.svg", type: "image/svg+xml" },
+      { url: "/icons/forecastrevelion.svg", type: "image/svg+xml" },
     ],
-    apple: [{ url: "/icons/forecastpro.svg", type: "image/svg+xml" }],
+    apple: [{ url: "/icons/forecastrevelion.svg", type: "image/svg+xml" }],
   },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "ForecastPro",
+    title: "ForecastRevelion",
   },
 };
 
